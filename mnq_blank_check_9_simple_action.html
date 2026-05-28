@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MNQ Blank Check</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@400;600;700;900&display=swap');
+:root{
+  --bg:#07090d;--panel:#0e1318;--border:#1c2730;
+  --green:#00e5a0;--red:#ff3d5a;--amber:#ffb800;--blue:#2eb8ff;
+  --dim:#3a4a58;--text:#b8ccd8;
+  --mono:'Share Tech Mono',monospace;--sans:'Barlow Condensed',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(46,184,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(46,184,255,.025) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0;}
+.wrap{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:20px 16px;}
+
+header{display:flex;align-items:center;justify-content:space-between;padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid var(--border);}
+.logo{font-weight:900;font-size:28px;letter-spacing:4px;color:#fff;text-transform:uppercase;}
+.logo em{color:var(--blue);font-style:normal;}
+.hright{text-align:right;}
+.hclock{font-family:var(--mono);font-size:24px;color:#fff;}
+.hdate{font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:2px;}
+
+.cdbanner{border:1px solid var(--border);padding:14px 18px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--panel);}
+.cdbanner.open{border-color:var(--green);background:rgba(0,229,160,.04);}
+.cdbanner.forming{border-color:var(--amber);background:rgba(255,184,0,.04);}
+.cdbanner.bopen{border-color:var(--amber);background:rgba(255,184,0,.04);}
+.cdbanner.closed{border-color:var(--border);background:var(--panel);}
+.cd-phase{font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;margin-bottom:3px;}
+.cdbanner.open .cd-phase{color:var(--green);}
+.cdbanner.forming .cd-phase,.cdbanner.bopen .cd-phase{color:var(--amber);}
+.cdbanner.closed .cd-phase{color:var(--dim);}
+.cd-desc{font-size:13px;color:var(--text);}
+.cd-timer{font-family:var(--mono);font-size:34px;font-weight:900;letter-spacing:3px;}
+.cdbanner.open .cd-timer{color:var(--green);}
+.cdbanner.forming .cd-timer,.cdbanner.bopen .cd-timer{color:var(--amber);}
+.cdbanner.closed .cd-timer{color:var(--dim);}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.pulse{animation:pulse 1.4s ease-in-out infinite;}
+
+.statusbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 14px;background:var(--panel);border:1px solid var(--border);margin-bottom:14px;flex-wrap:wrap;}
+.sinfo{display:flex;align-items:center;gap:8px;}
+.sdot{width:8px;height:8px;border-radius:50%;background:var(--dim);flex-shrink:0;}
+.sdot.g{background:var(--green);}.sdot.a{background:var(--amber);}.sdot.r{background:var(--red);}
+.stxt{font-family:var(--mono);font-size:11px;color:var(--dim);}
+.rfbtn{background:transparent;border:1px solid var(--blue);color:var(--blue);font-family:var(--mono);font-size:10px;padding:5px 12px;cursor:pointer;letter-spacing:1px;}
+.rfbtn:hover{background:rgba(46,184,255,.1);}
+
+.ticker{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:var(--border);border:1px solid var(--border);margin-bottom:14px;}
+.titem{background:var(--panel);padding:10px 12px;}
+.tlabel{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);margin-bottom:5px;}
+.tval{font-family:var(--mono);font-size:20px;color:#fff;}
+.tval.up{color:var(--green);}.tval.dn{color:var(--red);}.tval.bl{color:var(--blue);}.tval.am{color:var(--amber);}
+
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.panel{background:var(--panel);border:1px solid var(--border);}
+.ph{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.ph-tag{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--dim);margin-bottom:3px;}
+.ph-name{font-size:20px;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+.badge{font-family:var(--mono);font-size:11px;padding:4px 10px;border:1px solid var(--dim);color:var(--dim);letter-spacing:1px;white-space:nowrap;}
+.badge.go{border-color:var(--green);color:var(--green);background:rgba(0,229,160,.07);}
+.badge.no{border-color:var(--red);color:var(--red);background:rgba(255,61,90,.07);}
+.badge.on{border-color:var(--amber);color:var(--amber);}
+.pb{padding:14px 16px;}
+
+/* BIG SIGNAL BOX */
+.bigsig{border:2px solid var(--border);background:rgba(0,0,0,.3);text-align:center;padding:20px 14px 0;margin-bottom:12px;}
+.bigsig.long{border-color:rgba(0,229,160,.5);background:rgba(0,229,160,.05);}
+.bigsig.short{border-color:rgba(255,61,90,.5);background:rgba(255,61,90,.05);}
+.bigsig.skip{border-color:rgba(255,61,90,.3);background:rgba(255,61,90,.04);}
+.bigsig.warn{border-color:rgba(255,184,0,.4);background:rgba(255,184,0,.04);}
+.bigsig.watch{border-color:rgba(255,184,0,.25);background:rgba(255,184,0,.03);}
+.bs-arrow{font-size:44px;line-height:1;margin-bottom:5px;}
+.bs-word{font-size:40px;font-weight:900;letter-spacing:6px;}
+.bs-sub{font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:5px;padding-bottom:16px;line-height:1.6;}
+
+/* LEVELS */
+.lvls{display:grid;grid-template-columns:1fr 1fr 1fr;border-top:1px solid var(--border);}
+.lvl{padding:10px;text-align:center;border-right:1px solid var(--border);}
+.lvl:last-child{border-right:none;}
+.lvl-lbl{font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);margin-bottom:4px;}
+.lvl-val{font-family:var(--mono);font-size:18px;font-weight:600;}
+
+/* DUMMY INSTRUCTIONS BOX */
+.dummybox{margin-bottom:12px;padding:14px 16px;border:1px solid;border-radius:0;font-size:14px;line-height:1.7;}
+.dummybox.long{border-color:rgba(0,229,160,.4);background:rgba(0,229,160,.04);color:#fff;}
+.dummybox.short{border-color:rgba(255,61,90,.4);background:rgba(255,61,90,.04);color:#fff;}
+.dummybox.skip{border-color:rgba(255,61,90,.3);background:rgba(255,61,90,.04);color:var(--red);}
+.dummybox.watch{border-color:rgba(255,184,0,.3);background:rgba(255,184,0,.03);color:var(--amber);}
+.dummybox.b-go{border-color:rgba(0,229,160,.4);background:rgba(0,229,160,.04);color:#fff;}
+.dummybox.b-no{border-color:rgba(255,61,90,.3);background:rgba(255,61,90,.04);color:var(--red);}
+.dummybox.b-wait{border-color:var(--border);background:rgba(0,0,0,.2);color:var(--dim);}
+.dummy-head{font-size:10px;letter-spacing:3px;text-transform:uppercase;margin-bottom:8px;font-family:var(--mono);}
+.dummybox.long .dummy-head{color:var(--green);}
+.dummybox.short .dummy-head{color:var(--red);}
+.dummybox.skip .dummy-head{color:var(--red);}
+.dummybox.watch .dummy-head{color:var(--amber);}
+.dummybox.b-go .dummy-head{color:var(--green);}
+.dummybox.b-no .dummy-head{color:var(--red);}
+.dummybox.b-wait .dummy-head{color:var(--dim);}
+.dummy-line{display:flex;gap:8px;margin-bottom:5px;}
+.dummy-line:last-child{margin-bottom:0;}
+.dummy-n{color:var(--blue);font-family:var(--mono);font-size:12px;min-width:18px;margin-top:2px;flex-shrink:0;}
+.hl{color:#fff;font-weight:700;}
+.hlg{color:var(--green);font-weight:700;}
+.hlr{color:var(--red);font-weight:700;}
+.hla{color:var(--amber);font-weight:700;}
+
+/* INDICATOR ROWS */
+.inds{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;}
+.ind{display:flex;justify-content:space-between;align-items:center;padding:8px 11px;border:1px solid var(--border);background:rgba(0,0,0,.2);}
+.ind.ok{border-color:rgba(0,229,160,.35);background:rgba(0,229,160,.05);}
+.ind.bad{border-color:rgba(255,61,90,.35);background:rgba(255,61,90,.05);}
+.ind.warn{border-color:rgba(255,184,0,.35);background:rgba(255,184,0,.05);}
+.ind-lbl{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);}
+.ind-val{font-family:var(--mono);font-size:13px;text-align:right;}
+
+/* CHECKLIST */
+.ck-head{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--dim);margin-bottom:8px;padding-top:4px;border-top:1px solid var(--border);}
+.ck{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid rgba(28,39,48,.5);cursor:pointer;user-select:none;}
+.ck:last-child{border-bottom:none;}
+.ckbox{width:18px;height:18px;border:1px solid var(--dim);flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:11px;}
+.ck.done .ckbox{background:var(--green);border-color:var(--green);color:#000;}
+.ck.done .cktxt{color:var(--dim);text-decoration:line-through;}
+.cktxt{font-size:13px;color:var(--text);line-height:1.4;}
+.cktxt strong{color:#fff;}
+
+.fclose{padding:8px 12px;border:1px solid rgba(255,61,90,.3);background:rgba(255,61,90,.05);font-family:var(--mono);font-size:12px;color:var(--red);text-align:center;letter-spacing:1px;margin-top:10px;}
+.nbar{background:rgba(255,184,0,.06);border:1px solid rgba(255,184,0,.3);padding:9px 14px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.nbtn{background:var(--amber);color:#000;border:none;font-family:var(--sans);font-weight:700;font-size:11px;letter-spacing:2px;padding:6px 14px;cursor:pointer;}
+
+/* A+ TRADE MODE PANEL */
+.quality-panel{margin-bottom:14px;background:linear-gradient(180deg,rgba(46,184,255,.06),rgba(0,0,0,.06));}
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px 16px;}
+.qcard{border:1px solid var(--border);background:rgba(0,0,0,.22);padding:12px;}
+.qtop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;}
+.qtitle{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--dim);}
+.qscore{font-family:var(--mono);font-size:22px;font-weight:900;color:#fff;}
+.qverdict{font-size:22px;font-weight:900;letter-spacing:3px;text-transform:uppercase;}
+.qverdict.go{color:var(--green);}.qverdict.on{color:var(--amber);}.qverdict.no{color:var(--red);}.qverdict.wait{color:var(--dim);}
+.qbar{height:6px;background:#071014;border:1px solid var(--border);margin:8px 0 10px;overflow:hidden;}
+.qfill{height:100%;width:0;background:var(--dim);}
+.qfill.go{background:var(--green);}.qfill.on{background:var(--amber);}.qfill.no{background:var(--red);}
+.qchecks{display:flex;flex-direction:column;gap:5px;}
+.qcheck{display:flex;gap:7px;align-items:flex-start;font-family:var(--mono);font-size:11px;color:var(--dim);line-height:1.35;}
+.qcheck.ok{color:var(--green);}.qcheck.bad{color:var(--red);}.qcheck.wait{color:var(--dim);}
+.qrule{padding:10px 16px;border-top:1px solid var(--border);font-size:12px;color:var(--text);line-height:1.5;}
+.qrule strong{color:#fff;}
+@media(max-width:680px){.qgrid{grid-template-columns:1fr;}}
+
+.cg{color:var(--green);}.cr{color:var(--red);}.ca{color:var(--amber);}.cb{color:var(--blue);}.cw{color:#fff;}.cd{color:var(--dim);}
+
+@media(max-width:680px){
+  .cols{grid-template-columns:1fr;}
+  .ticker{grid-template-columns:repeat(3,1fr);}
+}
+
+/* MASTER ACTION PANEL — simple decision layer */
+.action-panel{
+  border:2px solid var(--border);
+  background:linear-gradient(135deg,rgba(46,184,255,.06),rgba(0,0,0,.18));
+  padding:16px 18px;
+  margin-bottom:14px;
+  display:grid;
+  grid-template-columns:1.2fr 2fr;
+  gap:14px;
+  align-items:center;
+}
+.action-panel.go{border-color:rgba(0,229,160,.65);background:rgba(0,229,160,.06);}
+.action-panel.short{border-color:rgba(255,61,90,.65);background:rgba(255,61,90,.06);}
+.action-panel.wait{border-color:rgba(255,184,0,.55);background:rgba(255,184,0,.04);}
+.action-panel.no{border-color:rgba(255,61,90,.35);background:rgba(255,61,90,.035);}
+.act-label{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--dim);margin-bottom:4px;}
+.act-word{font-size:44px;font-weight:900;letter-spacing:4px;line-height:1;color:#fff;}
+.action-panel.go .act-word{color:var(--green);}
+.action-panel.short .act-word{color:var(--red);}
+.action-panel.wait .act-word{color:var(--amber);}
+.action-panel.no .act-word{color:var(--red);}
+.act-sub{font-size:17px;color:#fff;line-height:1.35;margin-bottom:8px;}
+.act-why{font-family:var(--mono);font-size:12px;color:var(--text);line-height:1.55;}
+.act-levels{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border:1px solid var(--border);margin-top:10px;}
+.act-level{background:rgba(0,0,0,.22);padding:8px 10px;text-align:center;}
+.act-level span{display:block;font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);margin-bottom:3px;}
+.act-level b{font-family:var(--mono);font-size:16px;color:#fff;}
+@media(max-width:680px){.action-panel{grid-template-columns:1fr}.act-word{font-size:34px}.act-levels{grid-template-columns:1fr 1fr 1fr}}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div>
+    <div class="logo">MNQ <em>BLANK CHECK</em></div>
+    <div style="font-size:10px;letter-spacing:2px;color:var(--dim);margin-top:3px;">DUAL STRATEGY SIGNAL TOOL</div>
+  </div>
+  <div class="hright">
+    <div class="hclock" id="clk">--:-- --</div>
+    <div class="hdate" id="cdt"></div>
+  </div>
+</header>
+
+<div class="cdbanner closed" id="cdbanner">
+  <div>
+    <div class="cd-phase" id="cdphase">MARKET HOURS</div>
+    <div class="cd-desc" id="cddesc">Waiting…</div>
+  </div>
+  <div class="cd-timer" id="cdtimer">--:--</div>
+</div>
+
+<div class="statusbar">
+  <div class="sinfo">
+    <span class="sdot" id="sdot"></span>
+    <span class="stxt" id="stxt">Loading data…</span>
+  </div>
+  <button class="rfbtn" onclick="fetchNow()">↺ REFRESH DATA</button>
+</div>
+
+<div class="nbar" id="nbar" style="display:none">
+  <span style="color:var(--amber);font-size:13px;">⚡ Enable browser alerts — get notified at 3:00 PM CT for Setup B</span>
+  <button class="nbtn" onclick="reqNotif()">ENABLE ALERTS</button>
+</div>
+
+
+<div class="action-panel wait" id="actionPanel">
+  <div>
+    <div class="act-label">What do I do right now?</div>
+    <div class="act-word" id="actWord">WAIT</div>
+  </div>
+  <div>
+    <div class="act-sub" id="actSub">Waiting for data and a clean A+ setup.</div>
+    <div class="act-why" id="actWhy">Rule: no A+ label = no trade. The tool should tell you to wait more often than it tells you to trade.</div>
+    <div class="act-levels" id="actLevels" style="display:none">
+      <div class="act-level"><span>Entry</span><b id="actEntry">—</b></div>
+      <div class="act-level"><span>Target</span><b id="actTarget">—</b></div>
+      <div class="act-level"><span>Stop</span><b id="actStop">—</b></div>
+    </div>
+  </div>
+</div>
+
+<div class="ticker">
+  <div class="titem"><div class="tlabel">MNQ Price</div><div class="tval" id="tPrice">—</div></div>
+  <div class="titem"><div class="tlabel">Today's Open (8:30)</div><div class="tval" id="tOpen">—</div></div>
+  <div class="titem"><div class="tlabel">Move from Open</div><div class="tval" id="tMove">—</div></div>
+  <div class="titem"><div class="tlabel">OR High (8:30–8:44)</div><div class="tval am" id="tOrH">—</div></div>
+  <div class="titem"><div class="tlabel">OR Low (8:30–8:44)</div><div class="tval am" id="tOrL">—</div></div>
+  <div class="titem"><div class="tlabel">VWAP (8:30+ session)</div><div class="tval bl" id="tVwap">—</div></div>
+</div>
+
+<div class="panel quality-panel">
+  <div class="ph">
+    <div>
+      <div class="ph-tag">Topstep Discipline Layer</div>
+      <div class="ph-name">A+ TRADE MODE</div>
+    </div>
+    <span class="badge on" id="qModeBadge">A+ ONLY</span>
+  </div>
+  <div class="qgrid">
+    <div class="qcard" id="qAcard">
+      <div class="qtop">
+        <div>
+          <div class="qtitle">Setup A · ORB Pullback</div>
+          <div class="qverdict wait" id="qAverdict">WAITING</div>
+        </div>
+        <div class="qscore" id="qAscore">0/5</div>
+      </div>
+      <div class="qbar"><div class="qfill" id="qAfill"></div></div>
+      <div class="qchecks" id="qAchecks"></div>
+    </div>
+    <div class="qcard" id="qBcard">
+      <div class="qtop">
+        <div>
+          <div class="qtitle">Setup B · Power Hour Fade</div>
+          <div class="qverdict wait" id="qBverdict">WAITING</div>
+        </div>
+        <div class="qscore" id="qBscore">0/5</div>
+      </div>
+      <div class="qbar"><div class="qfill" id="qBfill"></div></div>
+      <div class="qchecks" id="qBchecks"></div>
+    </div>
+  </div>
+  <div class="qrule">
+    <strong>Rule:</strong> Only take trades labeled <span class="cg">A+ ONLY</span>. A <span class="ca">B SETUP</span> means direction exists but the edge is weaker. <span class="cr">NO TRADE</span> means the filter is protecting the account.
+  </div>
+</div>
+
+
+<div class="cols">
+
+  <!-- ══ SETUP A ══ -->
+  <div class="panel">
+    <div class="ph">
+      <div>
+        <div class="ph-tag">Setup A · 9:00 – 11:30 AM CT only</div>
+        <div class="ph-name cb">ORB Pullback</div>
+      </div>
+      <span class="badge" id="s1badge">LOADING</span>
+    </div>
+    <div class="pb">
+
+      <!-- BIG SIGNAL -->
+      <div class="bigsig" id="s1sig">
+        <div class="bs-arrow cd" id="s1arr">—</div>
+        <div class="bs-word cd" id="s1word">LOADING</div>
+        <div class="bs-sub" id="s1sub">Fetching 1-min bars…</div>
+        <div class="lvls" id="s1lvls" style="display:none">
+          <div class="lvl"><div class="lvl-lbl">Entry at</div><div class="lvl-val cw" id="s1entry">—</div></div>
+          <div class="lvl"><div class="lvl-lbl">Target (+45)</div><div class="lvl-val cg" id="s1tgt">—</div></div>
+          <div class="lvl"><div class="lvl-lbl">Stop (−30)</div><div class="lvl-val cr" id="s1stp">—</div></div>
+        </div>
+      </div>
+
+      <!-- PLAIN ENGLISH INSTRUCTIONS -->
+      <div class="dummybox" id="s1dummy" style="display:none">
+        <div class="dummy-head" id="s1dhead">WHAT TO DO</div>
+        <div id="s1dlines"></div>
+      </div>
+
+      <!-- INDICATORS -->
+      <div class="inds">
+        <div class="ind" id="ind_w"><span class="ind-lbl">OR Width</span><span class="ind-val cd" id="ind_w_v">—</span></div>
+        <div class="ind" id="ind_d"><span class="ind-lbl">Breakout Direction</span><span class="ind-val cd" id="ind_d_v">—</span></div>
+        <div class="ind" id="ind_win"><span class="ind-lbl">Trade Window</span><span class="ind-val cd" id="ind_win_v">9:00 – 11:30 AM CT</span></div>
+      </div>
+
+      <!-- MANUAL CHECKLIST — only shows when actionable -->
+      <div id="s1cks" style="display:none">
+        <div class="ck-head">TICK THESE OFF BEFORE PULLING THE TRIGGER</div>
+        <div class="ck" onclick="togCk(this)">
+          <div class="ckbox"></div>
+          <div class="cktxt">Price pulled back to the OR level and is <strong>bouncing</strong> — it stopped there, didn't just fly through</div>
+        </div>
+        <div class="ck" onclick="togCk(this)">
+          <div class="ckbox"></div>
+          <div class="cktxt">VWAP confirms — <strong>price is above VWAP for LONG</strong> or <strong>below VWAP for SHORT</strong> <span class="cb" style="font-family:var(--mono);font-size:11px" id="ck_vwap"></span></div>
+        </div>
+        <div class="ck" onclick="togCk(this)">
+          <div class="ckbox"></div>
+          <div class="cktxt">15-min 20 EMA is <strong>sloping UP for LONG</strong> or <strong>sloping DOWN for SHORT</strong></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══ SETUP B ══ -->
+  <div class="panel">
+    <div class="ph">
+      <div>
+        <div class="ph-tag">Setup B · 3:00 – 3:30 PM CT only</div>
+        <div class="ph-name ca">Power Hour Fade</div>
+      </div>
+      <span class="badge" id="s2badge">WAITING</span>
+    </div>
+    <div class="pb">
+
+      <!-- BIG SIGNAL -->
+      <div class="bigsig" id="s2sig">
+        <div class="bs-arrow cd" id="s2arr">⊙</div>
+        <div class="bs-word cd" id="s2word">MONITORING</div>
+        <div class="bs-sub" id="s2sub">Auto-calculated from live data all day</div>
+        <div class="lvls" id="s2lvls" style="display:none">
+          <div class="lvl"><div class="lvl-lbl">Entry ~</div><div class="lvl-val cw" id="s2entry">—</div></div>
+          <div class="lvl"><div class="lvl-lbl">Target (+40)</div><div class="lvl-val cg" id="s2tgt">—</div></div>
+          <div class="lvl"><div class="lvl-lbl">Stop (−25)</div><div class="lvl-val cr" id="s2stp">—</div></div>
+        </div>
+      </div>
+
+      <!-- PLAIN ENGLISH INSTRUCTIONS -->
+      <div class="dummybox" id="s2dummy" style="display:none">
+        <div class="dummy-head" id="s2dhead">WHAT TO DO</div>
+        <div id="s2dlines"></div>
+      </div>
+
+      <!-- INDICATORS -->
+      <div class="inds">
+        <div class="ind" id="ind_mv"><span class="ind-lbl">Move from Open</span><span class="ind-val cd" id="ind_mv_v">Waiting for data…</span></div>
+        <div class="ind" id="ind_th"><span class="ind-lbl">150pt Threshold</span><span class="ind-val cd" id="ind_th_v">—</span></div>
+        <div class="ind" id="ind_fd"><span class="ind-lbl">Fade Direction</span><span class="ind-val cd" id="ind_fd_v">—</span></div>
+        <div class="ind" id="ind_vx"><span class="ind-lbl">VWAP Extension</span><span class="ind-val cd" id="ind_vx_v">—</span></div>
+        <div class="ind" id="ind_wn"><span class="ind-lbl">Window</span><span class="ind-val cd" id="ind_wn_v">Opens 3:00 PM CT</span></div>
+      </div>
+
+      <div class="fclose">⏱ FORCE CLOSE BY 3:45 PM CT — NO EXCEPTIONS</div>
+
+    </div>
+  </div>
+
+</div><!-- end cols -->
+</div><!-- end wrap -->
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// MNQ BLANK CHECK — cleaned data engine + stricter A+/B/no-trade filters
+// Data source uses your Cloudflare Worker proxy, which fetches Yahoo server-side to avoid browser CORS failures.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const CONFIG = {
+  symbols: ['NQ=F', 'MNQ=F'],
+  maxOR: 100,
+  minOR: 25,
+  sweetORLow: 35,
+  sweetORHigh: 80,
+  setupA: {
+    targetPts: 45,
+    stopPts: 30,
+    requireVWAP: true,
+    requireEMA: true,
+    requireFiveMinClose: true
+  },
+  setupB: {
+    minMoveFromOpen: 150,
+    minVWAPExtension: 60,
+    targetPts: 40,
+    stopPts: 25
+  }
+};
+
+let D = {
+  price:null, open:null, high:null, low:null, orH:null, orL:null, vwap:null,
+  bars:[], bars5:[], source:'', aScore:null, bScore:null
+};
+
+// ── CLOCK + COUNTDOWN ─────────────────────────────────────────────
+function getCT(){return new Date(new Date().toLocaleString('en-US',{timeZone:'America/Chicago'}));}
+function pad2(n){return String(n).padStart(2,'0');}
+function fmtCD(secs){
+  if(secs<=0)return'00:00';
+  const m=Math.floor(secs/60),s=secs%60;
+  if(m>=60)return pad2(Math.floor(m/60))+':'+pad2(m%60)+':'+pad2(s);
+  return pad2(m)+':'+pad2(s);
+}
+
+function tick(){
+  const ct=getCT(),h=ct.getHours(),m=ct.getMinutes(),s=ct.getSeconds();
+  document.getElementById('clk').textContent=`${h%12||12}:${pad2(m)}:${pad2(s)} ${h>=12?'PM':'AM'}`;
+  const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const mons=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  document.getElementById('cdt').textContent=`${days[ct.getDay()]} ${mons[ct.getMonth()]} ${ct.getDate()}`;
+
+  const tot=h*3600+m*60+s;
+  const T_OR_START=8*3600+30*60;
+  const T_OR_END  =8*3600+44*60;
+  const T_A_OPEN  =9*3600;
+  const T_A_CLOSE =11*3600+30*60;
+  const T_B_OPEN  =15*3600;
+  const T_B_CLOSE =15*3600+30*60;
+  const T_FORCE   =15*3600+45*60;
+
+  const bn=document.getElementById('cdbanner');
+  const ph=document.getElementById('cdphase');
+  const dc=document.getElementById('cddesc');
+  const tm=document.getElementById('cdtimer');
+
+  if(tot<T_OR_START){
+    bn.className='cdbanner closed';ph.textContent='PRE-MARKET';
+    dc.textContent='Market opens 8:30 AM CT — OR window starts then';tm.textContent=fmtCD(T_OR_START-tot);
+  } else if(tot<T_OR_END){
+    bn.className='cdbanner forming';ph.textContent='⏱  OR FORMING — WATCH HIGH & LOW';
+    dc.textContent='8:30–8:44 AM window · OR auto-calculated from 1-min bars';tm.textContent=fmtCD(T_OR_END-tot);
+  } else if(tot<T_A_OPEN){
+    bn.className='cdbanner forming';ph.textContent='OR LOCKED — SETUP A OPENS SOON';
+    dc.textContent='Trade window opens 9:00 AM CT';tm.textContent=fmtCD(T_A_OPEN-tot);
+  } else if(tot<T_A_CLOSE){
+    bn.className='cdbanner open pulse';ph.textContent='🟢  SETUP A WINDOW OPEN';
+    dc.textContent='ORB Pullback active — check A+/B score';tm.textContent=fmtCD(T_A_CLOSE-tot);
+  } else if(tot<T_B_OPEN){
+    bn.className='cdbanner closed';ph.textContent='SETUP A CLOSED';
+    dc.textContent='Next: Setup B Power Hour Fade opens 3:00 PM CT';tm.textContent=fmtCD(T_B_OPEN-tot);
+  } else if(tot<T_B_CLOSE){
+    bn.className='cdbanner bopen pulse';ph.textContent='🟡  SETUP B WINDOW OPEN';
+    dc.textContent='Power Hour Fade active — check A+/B score';tm.textContent=fmtCD(T_B_CLOSE-tot);
+  } else if(tot<T_FORCE){
+    bn.className='cdbanner closed';ph.textContent='BOTH WINDOWS CLOSED';
+    dc.textContent='All done for today';tm.textContent='—';
+  } else {
+    bn.className='cdbanner closed';ph.textContent='🔴  FORCE CLOSE TIME';
+    dc.textContent='3:45 PM CT — close all positions NOW';tm.textContent='NOW';
+  }
+
+  updateWindowIndicators();
+  if(h===15&&m===0&&s===0)notif3pm();
+}
+
+function updateWindowIndicators(){
+  const ct=getCT(),mn=ct.getHours()*60+ct.getMinutes();
+
+  const inB=mn>=15*60&&mn<15*60+30,pastB=mn>=15*60+30;
+  const wv=document.getElementById('ind_wn_v'),wi=document.getElementById('ind_wn');
+  if(inB){wv.textContent='● OPEN NOW';wv.className='ind-val ca pulse';wi.className='ind warn';}
+  else if(pastB){wv.textContent='Closed for today';wv.className='ind-val cd';wi.className='ind';}
+  else{const r=15*60-mn;wv.textContent='Opens in '+Math.floor(r/60)+'h '+pad2(r%60)+'m';wv.className='ind-val cd';wi.className='ind';}
+
+  const inA=mn>=9*60&&mn<11*60+30;
+  const wva=document.getElementById('ind_win_v'),wia=document.getElementById('ind_win');
+  if(inA){wva.textContent='● OPEN NOW';wva.className='ind-val cg pulse';wia.className='ind ok';}
+  else if(mn>=11*60+30){wva.textContent='Closed for today';wva.className='ind-val cd';wia.className='ind';}
+  else if(mn<9*60){const r=9*60-mn;wva.textContent='Opens in '+Math.floor(r/60)+'h '+pad2(r%60)+'m';wva.className='ind-val cd';wia.className='ind';}
+}
+setInterval(tick,1000);tick();
+
+// ── DATA FETCH — Cloudflare Worker proxy to Yahoo Finance ───────────────
+// Worker URL: https://mnq-data-proxy.bradford-lamb.workers.dev/?symbol=NQ%3DF
+// This removes browser CORS/proxy roulette. Yahoo data is still delayed.
+const DATA_PROXY_URL = 'https://mnq-data-proxy.bradford-lamb.workers.dev/';
+
+function parseWorkerPayload(txt, label){
+  if(!txt || txt.length < 10) throw new Error(`${label}: empty response`);
+  const trimmed = txt.trim();
+  if(trimmed.startsWith('<')) throw new Error(`${label}: returned HTML, not JSON`);
+
+  // Normal case: pure Yahoo JSON.
+  try { return JSON.parse(trimmed); } catch(e) {}
+
+  // Safety net: if a proxy/browser prepends/appends anything, extract the first chart object.
+  const start = trimmed.indexOf('{"chart"');
+  const end = trimmed.lastIndexOf('}');
+  if(start >= 0 && end > start){
+    try { return JSON.parse(trimmed.slice(start, end + 1)); } catch(e) {}
+  }
+  throw new Error(`${label}: response was not parseable JSON`);
+}
+
+async function tryFetch(url, label){
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try{
+    const res = await fetch(url, {cache:'no-store', signal: controller.signal});
+    const txt = await res.text();
+    if(!res.ok) throw new Error(`${label}: HTTP ${res.status} — ${txt.slice(0,120)}`);
+    const data = parseWorkerPayload(txt, label);
+    if(data?.chart?.error) throw new Error(`${label}: ${data.chart.error.description || 'Yahoo chart error'}`);
+    return data;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function fetchWorkerSymbol(symbol){
+  const url = `${DATA_PROXY_URL}?symbol=${encodeURIComponent(symbol)}`;
+  const data = await tryFetch(url, `Cloudflare Worker ${symbol}`);
+  const r = data?.chart?.result?.[0];
+  const q = r?.indicators?.quote?.[0];
+  if(!r?.timestamp || !q) {
+    throw new Error(`Cloudflare Worker ${symbol}: missing chart data`);
+  }
+  return {result:r, source:`Cloudflare Worker / Yahoo delayed (${symbol})`};
+}
+
+function parseBars(result){
+  const ts = result.timestamp || [];
+  const q = result.indicators?.quote?.[0] || {};
+  const bars = [];
+  for(let i=0;i<ts.length;i++){
+    const close = q.close?.[i];
+    if(close == null || !Number.isFinite(Number(close))) continue;
+    bars.push({
+      t:new Date(ts[i]*1000),
+      o:Number(q.open?.[i] ?? close),
+      h:Number(q.high?.[i] ?? close),
+      l:Number(q.low?.[i] ?? close),
+      c:Number(close),
+      v:Number(q.volume?.[i] ?? 0)
+    });
+  }
+  return bars;
+}
+
+async function fetchNow(){
+  setDot('a','Loading delayed bars through Cloudflare Worker…');
+  const debug = [];
+
+  for(const symbol of CONFIG.symbols){
+    try{
+      const {result, source} = await fetchWorkerSymbol(symbol);
+      const bars = parseBars(result);
+      if(!bars.length) throw new Error(`${symbol}: no usable OHLC bars returned`);
+
+      const bars5 = toFiveMinuteBars(bars);
+      const price = bars[bars.length-1].c;
+      const dayHigh = Math.max(...bars.map(b=>b.h));
+      const dayLow  = Math.min(...bars.map(b=>b.l));
+      const {orH, orL} = calcOR(bars);
+      const vwap = calcVWAP(bars);
+      const open = getRegularOpen(bars);
+
+      D = {price, open, high:dayHigh, low:dayLow, orH, orL, vwap, bars, bars5, source};
+
+      // Data loaded. UI calculations should not be allowed to make the feed appear failed.
+      updateTicker();
+      try { calcA(); } catch(e){ console.warn('Setup A calc warning:', e); }
+      try { evalB(); } catch(e){ console.warn('Setup B calc warning:', e); }
+
+      const t=new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',timeZone:'America/Chicago'});
+      setDot('g',`✓ Loaded ${bars.length} delayed bars from ${D.source} · ${t} CT · refreshes every 1 min`);
+      console.log('MNQ dashboard data loaded', {symbol, bars:bars.length, price, orH, orL, vwap, open});
+      return;
+    }catch(e){
+      debug.push(`${symbol} failed: ${e.message}`);
+    }
+  }
+
+  setDot('r','Data proxy failed — Worker returned data in browser, but dashboard parser could not use it. Open DevTools Console for details.');
+  console.warn(debug.join('\n'));
+}
+
+// ── CALCULATIONS ─────────────────────────────────────────────────
+function toCTMinutes(d){
+  const ct=new Date(d.toLocaleString('en-US',{timeZone:'America/Chicago'}));
+  return ct.getHours()*60+ct.getMinutes();
+}
+
+function calcOR(bars){
+  let orH=-Infinity,orL=Infinity,found=false;
+  for(const b of bars){
+    const mn=toCTMinutes(b.t);
+    if(mn>=510&&mn<=524){orH=Math.max(orH,b.h);orL=Math.min(orL,b.l);found=true;}
+  }
+  return found?{orH,orL}:{orH:NaN,orL:NaN};
+}
+
+function calcVWAP(bars){
+  let cumTPV=0,cumVol=0;
+  for(const b of bars){
+    const mn=toCTMinutes(b.t);
+    if(mn<510)continue;
+    const tp=(b.h+b.l+b.c)/3;
+    const vol = b.v || 1; // fallback keeps VWAP useful if public feed volume is missing
+    cumTPV+=tp*vol;
+    cumVol+=vol;
+  }
+  return cumVol>0?cumTPV/cumVol:null;
+}
+
+function getRegularOpen(bars){
+  for(const b of bars){ if(toCTMinutes(b.t)===510) return b.o; }
+  for(const b of bars){ if(toCTMinutes(b.t)>=510) return b.o; }
+  return bars[0]?.o||null;
+}
+
+function toFiveMinuteBars(bars){
+  const out=[], buckets={};
+  for(const b of bars){
+    const ct=new Date(b.t.toLocaleString('en-US',{timeZone:'America/Chicago'}));
+    const key=`${ct.getFullYear()}-${ct.getMonth()+1}-${ct.getDate()} ${ct.getHours()}:${Math.floor(ct.getMinutes()/5)*5}`;
+    if(!buckets[key]){
+      buckets[key]={t:b.t,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v||0};
+      out.push(buckets[key]);
+    }else{
+      const x=buckets[key];
+      x.h=Math.max(x.h,b.h); x.l=Math.min(x.l,b.l); x.c=b.c; x.v+=(b.v||0);
+    }
+  }
+  return out;
+}
+
+function ema(values, period){
+  if(!values || values.length < period) return null;
+  const k=2/(period+1);
+  let e=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
+  for(let i=period;i<values.length;i++) e=values[i]*k + e*(1-k);
+  return e;
+}
+
+function emaSlope15m(bars5){
+  // Use 5-min bars; 15-min 20 EMA approximated by 20 periods of 5-min data for browser simplicity.
+  if(!bars5 || bars5.length < 25) return 0;
+  const closes=bars5.map(b=>b.c);
+  const now=ema(closes,20);
+  const prev=ema(closes.slice(0,-3),20);
+  if(now==null || prev==null) return 0;
+  return now - prev;
+}
+
+function rsi(values, period=14){
+  if(!values || values.length < period+1) return null;
+  let gains=0, losses=0;
+  for(let i=1;i<=period;i++){
+    const ch=values[i]-values[i-1];
+    if(ch>=0) gains+=ch; else losses-=ch;
+  }
+  let avgGain=gains/period, avgLoss=losses/period;
+  for(let i=period+1;i<values.length;i++){
+    const ch=values[i]-values[i-1];
+    avgGain=(avgGain*(period-1)+Math.max(ch,0))/period;
+    avgLoss=(avgLoss*(period-1)+Math.max(-ch,0))/period;
+  }
+  if(avgLoss===0) return 100;
+  const rs=avgGain/avgLoss;
+  return 100 - (100/(1+rs));
+}
+
+function fiveMinCloseBeyondOR(direction){
+  if(!D.bars5?.length || !Number.isFinite(D.orH) || !Number.isFinite(D.orL)) return false;
+  const afterOR=D.bars5.filter(b=>toCTMinutes(b.t)>=525);
+  if(direction==='long') return afterOR.some(b=>b.c>D.orH);
+  if(direction==='short') return afterOR.some(b=>b.c<D.orL);
+  return false;
+}
+
+function hasRetest(direction){
+  // Machine-detect only "near OR level"; user still confirms actual bounce/rejection on chart.
+  const tol=8;
+  if(!D.bars?.length) return false;
+  const recent=D.bars.slice(-12);
+  if(direction==='long') return recent.some(b=>Math.abs(b.l-D.orH)<=tol && b.c>=D.orH);
+  if(direction==='short') return recent.some(b=>Math.abs(b.h-D.orL)<=tol && b.c<=D.orL);
+  return false;
+}
+
+function classifyQuality(score, max){
+  const pct=score/max;
+  if(pct>=0.83) return {label:'A+ ONLY', cls:'go'};
+  if(pct>=0.67) return {label:'B SETUP', cls:'on'};
+  return {label:'NO TRADE', cls:'no'};
+}
+
+
+
+function renderQuality(slot, title, checks, note){
+  const prefix = slot === 'A' ? 'qA' : 'qB';
+  const verdictEl=document.getElementById(prefix+'verdict');
+  const scoreEl=document.getElementById(prefix+'score');
+  const fillEl=document.getElementById(prefix+'fill');
+  const checksEl=document.getElementById(prefix+'checks');
+  if(!verdictEl||!scoreEl||!fillEl||!checksEl)return;
+  if(!checks || !checks.length){
+    verdictEl.textContent=note||'WAITING'; verdictEl.className='qverdict wait';
+    scoreEl.textContent='0/5'; fillEl.style.width='0%'; fillEl.className='qfill';
+    checksEl.innerHTML='<div class="qcheck wait">○ Waiting for enough data to score this setup.</div>';
+    return;
+  }
+  const score=checks.filter(x=>x.ok).length;
+  const quality=classifyQuality(score, checks.length);
+  verdictEl.textContent=quality.label;
+  verdictEl.className='qverdict '+quality.cls;
+  scoreEl.textContent=score+'/'+checks.length;
+  fillEl.style.width=Math.round((score/checks.length)*100)+'%';
+  fillEl.className='qfill '+quality.cls;
+  checksEl.innerHTML=checks.map(x=>`<div class="qcheck ${x.ok?'ok':'bad'}"><span>${x.ok?'✓':'✗'}</span><span>${x.name}</span></div>`).join('');
+}
+
+
+function setMasterAction(kind, word, sub, why, levels){
+  const panel=document.getElementById('actionPanel');
+  if(!panel)return;
+  panel.className='action-panel '+(kind||'wait');
+  document.getElementById('actWord').textContent=word||'WAIT';
+  document.getElementById('actSub').textContent=sub||'Waiting for a clean A+ setup.';
+  document.getElementById('actWhy').textContent=why||'Rule: no A+ label = no trade.';
+  const box=document.getElementById('actLevels');
+  if(levels){
+    box.style.display='grid';
+    document.getElementById('actEntry').textContent=levels.entry||'—';
+    document.getElementById('actTarget').textContent=levels.target||'—';
+    document.getElementById('actStop').textContent=levels.stop||'—';
+  }else{
+    box.style.display='none';
+  }
+}
+
+function updateMasterAction(){
+  const ct=getCT(), mn=ct.getHours()*60+ct.getMinutes();
+  const inA=mn>=9*60&&mn<11*60+30;
+  const inB=mn>=15*60&&mn<15*60+30;
+  const qA=document.getElementById('qAverdict')?.textContent||'';
+  const qB=document.getElementById('qBverdict')?.textContent||'';
+  const s1=document.getElementById('s1word')?.textContent||'';
+  const s2=document.getElementById('s2word')?.textContent||'';
+
+  if(inB && qB.includes('A+') && (s2==='LONG' || s2==='SHORT')){
+    const isLong=s2==='LONG';
+    setMasterAction(isLong?'go':'short', isLong?'BUY MNQ':'SELL MNQ',
+      'Power Hour Fade is A+ during the active window.',
+      'Enter only if your chart confirms the reversal is actually starting. Force close by 3:45 PM CT.',
+      {entry:document.getElementById('s2entry')?.textContent, target:document.getElementById('s2tgt')?.textContent, stop:document.getElementById('s2stp')?.textContent});
+    return;
+  }
+
+  if(inA && qA.includes('A+') && (s1==='LONG' || s1==='SHORT')){
+    const isLong=s1==='LONG';
+    setMasterAction(isLong?'go':'short', isLong?'BUY MNQ':'SELL MNQ',
+      'ORB Pullback is A+ — but do not chase.',
+      isLong ? 'Buy only on a visible bounce/retest of OR High. If price is not at the level, wait.' : 'Sell short only on a visible rejection/retest of OR Low. If price is not at the level, wait.',
+      {entry:document.getElementById('s1entry')?.textContent, target:document.getElementById('s1tgt')?.textContent, stop:document.getElementById('s1stp')?.textContent});
+    return;
+  }
+
+  if(inA && (s1==='LONG' || s1==='SHORT')){
+    setMasterAction('wait','WAIT',
+      'Direction exists, but this is not A+ yet.',
+      'Do not enter. Wait for A+ quality: valid OR width, 5-min close, VWAP alignment, EMA alignment, and retest/rejection.', null);
+    return;
+  }
+
+  if(inB && (s2==='LONG' || s2==='SHORT' || s2==='CAUTION')){
+    setMasterAction('wait','WAIT',
+      'Power Hour setup is not A+ yet.',
+      'Do not enter unless the A+ panel passes. Trend days and weak extensions are where fades get run over.', null);
+    return;
+  }
+
+  const afterClose=mn>=15*60+45;
+  if(afterClose){
+    setMasterAction('no','DONE', 'Trading day is over.', 'Force close time has passed. No new trades.', null);
+  }else{
+    setMasterAction('wait','WAIT', 'No A+ trade is active right now.', 'Best action is no action until the dashboard clearly says BUY MNQ or SELL MNQ with A+ quality.', null);
+  }
+}
+
+function setInd(id, okClass, text, valClass){
+  const row=document.getElementById(id), val=document.getElementById(id+'_v');
+  if(row) row.className='ind '+okClass;
+  if(val){ val.textContent=text; val.className='ind-val '+(valClass||'cd'); }
+}
+
+// ── UI HELPERS ───────────────────────────────────────────────────
+function setDot(c,txt){
+  const d=document.getElementById('sdot');
+  d.className='sdot '+(c==='g'?'g':c==='a'?'a':'r');
+  if(c==='g')d.classList.add('pulse');
+  const el=document.getElementById('stxt');
+  el.textContent=txt;
+  el.style.color=c==='g'?'var(--green)':c==='a'?'var(--amber)':'var(--red)';
+}
+
+function updateTicker(){
+  const{price,open,orH,orL,vwap}=D;
+  if(!price)return;
+  document.getElementById('tPrice').textContent=price.toFixed(2);
+  document.getElementById('tOpen').textContent=open?open.toFixed(2):'—';
+  if(open){
+    const mv=price-open,el=document.getElementById('tMove');
+    el.textContent=(mv>=0?'+':'')+mv.toFixed(0)+' pts';
+    el.className='tval '+(mv>0?'up':mv<0?'dn':'');
+  }
+  document.getElementById('tOrH').textContent=Number.isFinite(orH)?orH.toFixed(2):'—';
+  document.getElementById('tOrL').textContent=Number.isFinite(orL)?orL.toFixed(2):'—';
+  if(vwap){
+    document.getElementById('tVwap').textContent=vwap.toFixed(2);
+    document.getElementById('ck_vwap').textContent='(VWAP = '+vwap.toFixed(0)+')';
+  }
+}
+
+function setDummy(id,cls,head,lines){
+  const box=document.getElementById(id);
+  box.className='dummybox '+cls;
+  box.style.display='block';
+  document.getElementById(id+'head').textContent=head;
+  document.getElementById(id+'lines').innerHTML=lines.map((l,i)=>
+    `<div class="dummy-line"><span class="dummy-n">${i+1}.</span><span>${l}</span></div>`
+  ).join('');
+}
+function hideDummy(id){document.getElementById(id).style.display='none';}
+
+// ── SETUP A: ORB PULLBACK WITH A+/B SCORE ────────────────────────
+function calcA(){
+  const{price,orH,orL,vwap}=D;
+  const badge=document.getElementById('s1badge');
+  const ct=getCT(),mn=ct.getHours()*60+ct.getMinutes();
+  const inWindow=mn>=9*60&&mn<11*60+30;
+  const pastWindow=mn>=11*60+30;
+
+  function setSig(cls,arrow,word,sub,ac,wc){
+    document.getElementById('s1sig').className='bigsig '+cls;
+    const ae=document.getElementById('s1arr');ae.textContent=arrow;ae.style.color=ac||'';
+    const we=document.getElementById('s1word');we.textContent=word;we.style.color=wc||'';
+    document.getElementById('s1sub').textContent=sub;
+  }
+
+  if(!price || !Number.isFinite(orH) || !Number.isFinite(orL)){
+    setSig('','—','LOADING','Fetching 1-min bars to auto-calculate OR…','var(--dim)','var(--dim)');
+    setInd('ind_w','','Calculating…','cd');
+    setInd('ind_d','','—','cd');
+    document.getElementById('s1lvls').style.display='none';
+    document.getElementById('s1cks').style.display='none';
+    hideDummy('s1dummy');
+    badge.textContent='LOADING';badge.className='badge';
+    renderQuality('A','Setup A',null,'WAITING');
+    return;
+  }
+
+  const width=orH-orL;
+  let widthOk = width>=CONFIG.minOR && width<=CONFIG.maxOR;
+  let widthSweet = width>=CONFIG.sweetORLow && width<=CONFIG.sweetORHigh;
+
+  if(width<CONFIG.minOR || width>CONFIG.maxOR){
+    setInd('ind_w','bad',`✗ ${width.toFixed(0)} pts — ${width<CONFIG.minOR?'TOO NARROW':'OVER LIMIT'}`,'cr');
+    setSig('skip','✗','SKIP TODAY',`OR width ${width.toFixed(0)} pts — outside ${CONFIG.minOR}-${CONFIG.maxOR} pt operating range`,'var(--red)','var(--red)');
+    setInd('ind_d','','N/A — width filter failed','cd');
+    document.getElementById('s1lvls').style.display='none';
+    document.getElementById('s1cks').style.display='none';
+    setDummy('s1dummy','skip','TODAY IS A NO-TRADE DAY',[
+      `The opening range was <span class="hlr">${width.toFixed(0)} points</span>. This fails the ${CONFIG.minOR}-${CONFIG.maxOR} pt filter.`,
+      'This is how we raise win rate: skip bad operating conditions instead of forcing a trade.',
+      '<span class="hlr">Do NOT trade Setup A today.</span>'
+    ]);
+    badge.textContent='NO TRADE';badge.className='badge no';
+    renderQuality('A','Setup A',[{name:'OR width inside operating range',ok:false},{name:'5-min close outside OR',ok:false},{name:'VWAP alignment',ok:false},{name:'15-min EMA slope alignment',ok:false},{name:'Retest/rejection near OR level',ok:false}]);
+    return;
+  }
+
+  setInd('ind_w',widthSweet?'ok':'warn',`✓ ${width.toFixed(0)} pts — ${widthSweet?'Sweet spot':'Valid but caution'}`,widthSweet?'cg':'ca');
+
+  const brokeUp=price>orH, brokeDn=price<orL;
+  const direction=brokeUp?'long':brokeDn?'short':null;
+  const emaSlope=emaSlope15m(D.bars5);
+  const emaOk = direction==='long' ? emaSlope>0 : direction==='short' ? emaSlope<0 : false;
+  const vwapOk = direction==='long' ? price>vwap : direction==='short' ? price<vwap : false;
+  const closeOk = direction ? fiveMinCloseBeyondOR(direction) : false;
+  const retestOk = direction ? hasRetest(direction) : false;
+
+  if(pastWindow){
+    setSig('','—','WINDOW CLOSED','Setup A closed at 11:30 AM — done for today','var(--dim)','var(--dim)');
+    document.getElementById('s1lvls').style.display='none';
+    document.getElementById('s1cks').style.display='none';
+    setDummy('s1dummy','watch','SETUP A IS DONE FOR TODAY',[
+      'The 9:00–11:30 AM window is closed.',
+      'No late entries. Protect the account and wait for the next clean window.'
+    ]);
+    badge.textContent='CLOSED';badge.className='badge';
+    setInd('ind_d','','Window closed','cd');
+    return;
+  }
+
+  if(!direction){
+    setSig('watch','⊙','WATCHING',inWindow?'Price still inside OR — waiting for confirmed 5-min breakout':'OR locked. Window opens 9:00 AM CT','var(--amber)','var(--amber)');
+    setInd('ind_d','warn','No confirmed break yet — price inside OR','ca');
+    document.getElementById('s1lvls').style.display='none';
+    document.getElementById('s1cks').style.display='none';
+    setDummy('s1dummy','watch',inWindow?'WINDOW IS OPEN — NOTHING TO DO YET':'WHAT TO WATCH FOR',[
+      `OR High <span class="hla">${orH.toFixed(2)}</span> · OR Low <span class="hla">${orL.toFixed(2)}</span> · Width <span class="hlg">${width.toFixed(0)} pts</span>.`,
+      'Wait for a <span class="hl">5-min candle close</span> outside the OR.',
+      'Then wait for a <span class="hl">pullback/retest</span> of the OR level. No chasing.'
+    ]);
+    badge.textContent='WATCHING';badge.className='badge on';
+    renderQuality('A','Setup A',[{name:'OR width inside operating range',ok:widthOk},{name:'5-min close outside OR',ok:false},{name:'VWAP alignment',ok:false},{name:'15-min EMA slope alignment',ok:false},{name:'Retest/rejection near OR level',ok:false}]);
+    return;
+  }
+
+  const checks = [
+    {name:'OR width valid', ok:widthOk},
+    {name:'5-min close outside OR', ok:closeOk},
+    {name:'VWAP alignment', ok:vwapOk},
+    {name:'15-min EMA slope alignment', ok:emaOk},
+    {name:'Retest/rejection near OR level', ok:retestOk}
+  ];
+  renderQuality('A','Setup A',checks);
+  const score = checks.filter(x=>x.ok).length;
+  const quality = classifyQuality(score, checks.length);
+  D.aScore={score,max:checks.length,quality};
+
+  const isLong=direction==='long';
+  setInd('ind_d', quality.cls==='no'?'bad':quality.cls==='go'?'ok':'warn',
+    `${isLong?'▲ LONG':'▼ SHORT'} · Score ${score}/${checks.length}: ${checks.map(x=>(x.ok?'✓':'✗')+' '+x.name).join(' · ')}`,
+    quality.cls==='go'?(isLong?'cg':'cr'):quality.cls==='on'?'ca':'cr');
+
+  if(quality.cls==='no'){
+    setSig('warn',isLong?'▲':'▼',quality.label,`${isLong?'Long':'Short'} idea exists, but filters only score ${score}/${checks.length}`,'var(--amber)','var(--amber)');
+    document.getElementById('s1lvls').style.display='none';
+    document.getElementById('s1cks').style.display='none';
+    setDummy('s1dummy','watch','FILTERS SAY WAIT / SKIP',[
+      `Break direction is <span class="${isLong?'hlg':'hlr'}">${isLong?'LONG':'SHORT'}</span>, but quality score is only <span class="hla">${score}/${checks.length}</span>.`,
+      'Missing filters: '+checks.filter(x=>!x.ok).map(x=>x.name).join(', ')+'.',
+      'For Topstep, only take A+ trades. This is not one yet.'
+    ]);
+    badge.textContent='NO TRADE';badge.className='badge no';
+    return;
+  }
+
+  const entry=isLong?orH:orL;
+  const tgt=isLong?entry+CONFIG.setupA.targetPts:entry-CONFIG.setupA.targetPts;
+  const stp=isLong?entry-CONFIG.setupA.stopPts:entry+CONFIG.setupA.stopPts;
+
+  setSig(isLong?'long':'short',isLong?'▲':'▼',`${quality.label} ${isLong?'LONG':'SHORT'}`,
+    `Score ${score}/${checks.length} · wait for clean retest/rejection before entry`,
+    isLong?'var(--green)':'var(--red)',isLong?'var(--green)':'var(--red)');
+
+  document.getElementById('s1lvls').style.display='grid';
+  document.getElementById('s1entry').textContent=entry.toFixed(2);
+  document.getElementById('s1tgt').textContent=tgt.toFixed(2);
+  document.getElementById('s1stp').textContent=stp.toFixed(2);
+
+  if(inWindow){
+    document.getElementById('s1cks').style.display='block';
+    setDummy('s1dummy',isLong?'long':'short',`${quality.label} — EXACTLY WHAT TO DO`,[
+      `Direction is <span class="${isLong?'hlg':'hlr'}">${isLong?'LONG':'SHORT'}</span> with score <span class="hlg">${score}/${checks.length}</span>.`,
+      `Entry only on a real retest/rejection of <span class="${isLong?'hlg':'hlr'}">${entry.toFixed(2)}</span>. Do not chase a candle already far away.`,
+      `Bracket: stop <span class="hlr">${stp.toFixed(2)}</span>, target <span class="hlg">${tgt.toFixed(2)}</span>.`,
+      'If the retest looks messy or VWAP/EMA flips, skip it.'
+    ]);
+  }else{
+    document.getElementById('s1cks').style.display='none';
+    setDummy('s1dummy','watch','PRE-WINDOW / MONITOR ONLY',[
+      `Break direction is <span class="${isLong?'hlg':'hlr'}">${isLong?'LONG':'SHORT'}</span>, but Setup A trading starts at 9:00 AM CT.`,
+      'Wait for the window and a clean retest. No early entry.'
+    ]);
+  }
+
+  badge.textContent=`${quality.label} ${score}/${checks.length}`;
+  badge.className='badge '+quality.cls+(quality.cls==='go'?' pulse':'');
+}
+
+// ── SETUP B: POWER HOUR FADE WITH TREND-DAY AVOIDANCE ────────────
+function evalB(){
+  const{price,open,vwap,high,low}=D;
+  const badge=document.getElementById('s2badge');
+
+  function setSig2(cls,arrow,word,sub,ac,wc){
+    document.getElementById('s2sig').className='bigsig '+cls;
+    const ae=document.getElementById('s2arr');ae.textContent=arrow;ae.style.color=ac||'';
+    const we=document.getElementById('s2word');we.textContent=word;we.style.color=wc||'';
+    document.getElementById('s2sub').textContent=sub;
+  }
+
+  if(!price||!open){
+    setSig2('','⊙','MONITORING','Auto-calculated from live data all day','var(--dim)','var(--dim)');
+    hideDummy('s2dummy');
+    badge.textContent='WAITING';badge.className='badge';
+    renderQuality('B','Setup B',null,'WAITING');
+    return;
+  }
+
+  const move=price-open, absM=Math.abs(move);
+  const ct=getCT(),mn=ct.getHours()*60+ct.getMinutes();
+  const inWin=mn>=15*60&&mn<15*60+30, pastWin=mn>=15*60+30;
+
+  const vwapVal=vwap||(high&&low?(high+low+price)/3:price);
+  const vdev=Math.abs(price-vwapVal), extended=vdev>=CONFIG.setupB.minVWAPExtension;
+  const closes5=(D.bars5||[]).map(b=>b.c);
+  const rsi5=rsi(closes5,14);
+  const trendDay = isTrendDay(move>0?'up':'down');
+  const exhaustion = move>0 ? (rsi5!=null && rsi5>=70) : (rsi5!=null && rsi5<=30);
+  const noFreshExtreme = noFreshExtremeIntoWindow(move>0?'up':'down');
+
+  setInd('ind_mv',absM>=CONFIG.setupB.minMoveFromOpen?'ok':absM>=80?'warn':'',
+    `${move>=0?'+':''}${move.toFixed(0)} pts (${move>=0?'UP day':'DOWN day'})`,
+    absM>=CONFIG.setupB.minMoveFromOpen?(move>0?'cg':'cr'):'ca');
+
+  setInd('ind_th',absM>=CONFIG.setupB.minMoveFromOpen?'ok':'',
+    absM>=CONFIG.setupB.minMoveFromOpen?`✓ ${absM.toFixed(0)} pts — MET`:`✗ Need ${(CONFIG.setupB.minMoveFromOpen-absM).toFixed(0)} more pts`,
+    absM>=CONFIG.setupB.minMoveFromOpen?'cg':'ca');
+
+  setInd('ind_fd',absM>=CONFIG.setupB.minMoveFromOpen?'ok':'',
+    absM>=CONFIG.setupB.minMoveFromOpen?(move>0?'▼ SHORT — Fade rally':'▲ LONG — Fade drop'):'— Need 150pt move first',
+    absM>=CONFIG.setupB.minMoveFromOpen?(move>0?'cr':'cg'):'cd');
+
+  setInd('ind_vx',extended?'ok':'warn',
+    extended?`✓ ${vdev.toFixed(0)} pts from VWAP — Extended`:`○ ${vdev.toFixed(0)} pts from VWAP — Need ${CONFIG.setupB.minVWAPExtension}+`,
+    extended?'cg':'ca');
+
+  const checks=[
+    {name:'150+ point move from open', ok:absM>=CONFIG.setupB.minMoveFromOpen},
+    {name:`${CONFIG.setupB.minVWAPExtension}+ point VWAP extension`, ok:extended},
+    {name:'Not a clean one-way VWAP trend day', ok:!trendDay},
+    {name:'Late RSI exhaustion', ok:exhaustion},
+    {name:'No fresh high/low acceleration into window', ok:noFreshExtreme}
+  ];
+  const score=checks.filter(x=>x.ok).length;
+  const quality=classifyQuality(score, checks.length);
+  D.bScore={score,max:checks.length,quality};
+
+  const isLong=move<0, isShort=move>0;
+
+  if(pastWin){
+    setSig2('','—','WINDOW CLOSED','Setup B done for today','var(--dim)','var(--dim)');
+    document.getElementById('s2lvls').style.display='none';
+    setDummy('s2dummy','b-wait','SETUP B IS DONE FOR TODAY',[
+      'The 3:00–3:30 PM window is closed.',
+      'All positions must be closed by 3:45 PM CT — no exceptions.'
+    ]);
+    badge.textContent='CLOSED';badge.className='badge';
+    return;
+  }
+
+  if(!inWin){
+    setSig2(absM>=CONFIG.setupB.minMoveFromOpen?'warn':'','⊙',absM>=CONFIG.setupB.minMoveFromOpen?'PRIMED':'MONITORING',
+      `Power Hour score ${score}/${checks.length}; window opens 3:00 PM CT`,
+      absM>=CONFIG.setupB.minMoveFromOpen?'var(--amber)':'var(--dim)',
+      absM>=CONFIG.setupB.minMoveFromOpen?'var(--amber)':'var(--dim)');
+    document.getElementById('s2lvls').style.display='none';
+    setDummy('s2dummy',absM>=CONFIG.setupB.minMoveFromOpen?'watch':'b-wait',
+      absM>=CONFIG.setupB.minMoveFromOpen?'HEADS UP — SETUP B IS PRIMED':'NOTHING TO DO YET',
+      [
+        `Current Power Hour quality score: <span class="hla">${score}/${checks.length}</span>.`,
+        'Needed for A+: large move, VWAP extension, not a one-way trend day, RSI exhaustion, and no fresh acceleration into 3:00.',
+        'Come back at 3:00 PM CT. No early fade.'
+      ]);
+    badge.textContent=absM>=CONFIG.setupB.minMoveFromOpen?`PRIMED ${score}/${checks.length}`:'WAITING';
+    badge.className='badge '+(absM>=CONFIG.setupB.minMoveFromOpen?'on pulse':'');
+    return;
+  }
+
+  if(quality.cls==='no'){
+    setSig2('skip','✗','NO TRADE',`Power Hour filters only score ${score}/${checks.length}`,'var(--red)','var(--red)');
+    document.getElementById('s2lvls').style.display='none';
+    setDummy('s2dummy','b-no','NO TRADE TODAY FOR SETUP B',[
+      `Quality score is only <span class="hlr">${score}/${checks.length}</span>.`,
+      'Missing filters: '+checks.filter(x=>!x.ok).map(x=>x.name).join(', ')+'.',
+      'Skip it. The filter is doing its job.'
+    ]);
+    badge.textContent='NO TRADE';badge.className='badge no';
+    return;
+  }
+
+  const entry=price;
+  const tgt=isLong?price+CONFIG.setupB.targetPts:price-CONFIG.setupB.targetPts;
+  const stp=isLong?price-CONFIG.setupB.stopPts:price+CONFIG.setupB.stopPts;
+
+  setSig2(isLong?'long':'short',isLong?'▲':'▼',`${quality.label} ${isLong?'LONG':'SHORT'}`,
+    `Fade ${isLong?'the drop':'the rally'} · score ${score}/${checks.length}`,
+    isLong?'var(--green)':'var(--red)',isLong?'var(--green)':'var(--red)');
+  document.getElementById('s2lvls').style.display='grid';
+  document.getElementById('s2entry').textContent=entry.toFixed(2);
+  document.getElementById('s2tgt').textContent=tgt.toFixed(2);
+  document.getElementById('s2stp').textContent=stp.toFixed(2);
+  setDummy('s2dummy','b-go',`${quality.label} — ${isLong?'GO LONG':'GO SHORT'}`,[
+    `Power Hour quality score is <span class="hlg">${score}/${checks.length}</span>.`,
+    `Enter near <span class="${isLong?'hlg':'hlr'}">${entry.toFixed(2)}</span> only if price has stalled/rejected on your chart.`,
+    `Bracket: stop <span class="hlr">${stp.toFixed(2)}</span>, target <span class="hlg">${tgt.toFixed(2)}</span>.`,
+    '<span class="hlr">CLOSE EVERYTHING BY 3:45 PM CT.</span>'
+  ]);
+  badge.textContent=`${quality.label} ${score}/${checks.length}`;
+  badge.className='badge '+quality.cls+(quality.cls==='go'?' pulse':'');
+}
+
+function isTrendDay(dir){
+  if(!D.bars?.length || !D.vwap) return false;
+  const session=D.bars.filter(b=>toCTMinutes(b.t)>=510);
+  if(session.length<30) return false;
+  const above=session.filter(b=>b.c>D.vwap).length/session.length;
+  const below=session.filter(b=>b.c<D.vwap).length/session.length;
+  return dir==='up' ? above>=0.85 : below>=0.85;
+}
+
+function noFreshExtremeIntoWindow(dir){
+  if(!D.bars?.length) return true;
+  const recent=D.bars.filter(b=>toCTMinutes(b.t)>=14*60+45).slice(-30);
+  if(recent.length<5) return true;
+  const last=recent[recent.length-1];
+  if(dir==='up'){
+    const maxPrior=Math.max(...recent.slice(0,-1).map(b=>b.h));
+    return last.h < maxPrior;
+  }else{
+    const minPrior=Math.min(...recent.slice(0,-1).map(b=>b.l));
+    return last.l > minPrior;
+  }
+}
+
+// ── NOTIFICATIONS ─────────────────────────────────────────────────
+let nSent={};
+function reqNotif(){Notification.requestPermission().then(p=>{if(p==='granted')document.getElementById('nbar').style.display='none';});}
+function snd(t,b){if(nSent[t+b])return;if(Notification.permission==='granted'){new Notification(t,{body:b});nSent[t+b]=true;}}
+function notif3pm(){
+  const{price,open}=D;
+  if(!price||!open){snd('MNQ Setup B — 3:00 PM CT','Power Hour window open — check your screen');return;}
+  const mv=price-open,absM=Math.abs(mv);
+  if(D.bScore && D.bScore.quality.cls!=='no') snd('⚡ MNQ Setup B '+D.bScore.quality.label,(mv>0?'▼ SHORT':'▲ LONG')+' · Score '+D.bScore.score+'/'+D.bScore.max);
+  else snd('MNQ 3:00 PM — No Trade / Wait','Move: '+absM.toFixed(0)+' pts · Check filter score before entering');
+}
+if(Notification.permission==='default')document.getElementById('nbar').style.display='flex';
+
+// ── CHECKLIST ─────────────────────────────────────────────────────
+function togCk(el){
+  el.classList.toggle('done');
+  el.querySelector('.ckbox').textContent=el.classList.contains('done')?'✓':'';
+  const total=document.querySelectorAll('#s1cks .ck').length;
+  const done=document.querySelectorAll('#s1cks .ck.done').length;
+  const b=document.getElementById('s1badge');
+  if(['SKIP','LOADING','WATCHING','CLOSED','NO TRADE'].some(x=>b.textContent.includes(x)))return;
+  if(done===total){b.textContent='✓ PULL THE TRIGGER';b.className='badge go pulse';}
+}
+
+// ── INIT ──────────────────────────────────────────────────────────
+renderQuality('A','Setup A',null,'WAITING');
+renderQuality('B','Setup B',null,'WAITING');
+fetchNow();
+setInterval(fetchNow,60000);
+</script>
+</body>
+</html>
